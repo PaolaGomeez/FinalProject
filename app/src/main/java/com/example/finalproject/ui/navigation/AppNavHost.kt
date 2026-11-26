@@ -14,10 +14,6 @@ import com.example.finalproject.ui.screens.questionform.QuestionFormScreen
 import com.example.finalproject.ui.screens.quiz.QuizScreen
 import com.example.finalproject.ui.screens.results.ResultsScreen
 
-// The app's navigation map: which screen is shown for each route and how screens connect.
-// Screens never see the NavController; they only receive lambdas.
-// Back actions are wrapped in dropUnlessResumed, so a fast double tap can't pop past Home
-// (the second tap is ignored while the screen is already leaving).
 @Composable
 fun AppNavHost(
     navController: NavHostController = rememberNavController()
@@ -69,7 +65,6 @@ fun AppNavHost(
             QuizScreen(
                 topicId = route.topicId,
                 onFinished = { attemptId ->
-                    // Remove Quiz from the stack: Back on Results must not reopen a finished quiz.
                     navController.navigate(Results(attemptId)) {
                         popUpTo<Quiz> { inclusive = true }
                     }
@@ -82,7 +77,6 @@ fun AppNavHost(
             val route = backStackEntry.toRoute<Results>()
             ResultsScreen(
                 attemptId = route.attemptId,
-                // Go back to the screens already in the stack instead of opening new copies.
                 onBackToPlanClick = dropUnlessResumed {
                     navController.popBackStack<PlanDetail>(inclusive = false)
                 },
