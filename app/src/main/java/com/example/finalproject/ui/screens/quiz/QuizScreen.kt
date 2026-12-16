@@ -14,7 +14,6 @@ fun QuizScreen(
         title = "Quiz",
         details = "topicId = $topicId",
         actions = listOf(
-            // Fake attempt ID until the quiz saves a real QuizAttemptEntity.
             PlaceholderAction("Finish quiz") { onFinished(1L) },
             PlaceholderAction("Back", onBack)
         )

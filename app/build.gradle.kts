@@ -39,6 +39,11 @@ android {
     }
 }
 
+// Folder where Room writes the database schema (exportSchema = true).
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
