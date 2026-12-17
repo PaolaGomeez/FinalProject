@@ -28,7 +28,19 @@ class StudyRepositoryImpl(private val db: AppDatabase) : StudyRepository {
             planId
         }
 
-    override suspend fun updatePlan(plan: StudyPlanEntity) = planDao.update(plan)
+    override suspend fun updatePlan(
+        plan: StudyPlanEntity,
+        topics: List<TopicEntity>,
+        removedTopics: List<TopicEntity>
+    ) {
+        db.withTransaction {
+            planDao.update(plan)
+            removedTopics.forEach { topicDao.delete(it) }
+            val (newTopics, keptTopics) = topics.partition { it.id == 0L }
+            keptTopics.forEach { topicDao.update(it) }
+            topicDao.insertAll(newTopics.map { it.copy(planId = plan.id) })
+        }
+    }
 
     override suspend fun deletePlan(plan: StudyPlanEntity) = planDao.delete(plan)
 

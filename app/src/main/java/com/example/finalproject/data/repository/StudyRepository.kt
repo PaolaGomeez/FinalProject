@@ -12,7 +12,11 @@ interface StudyRepository {
     fun observePlan(planId: Long): Flow<StudyPlanEntity?>
     suspend fun getPlan(planId: Long): StudyPlanEntity?
     suspend fun createPlan(plan: StudyPlanEntity, topics: List<TopicEntity>): Long
-    suspend fun updatePlan(plan: StudyPlanEntity)
+    suspend fun updatePlan(
+        plan: StudyPlanEntity,
+        topics: List<TopicEntity>,
+        removedTopics: List<TopicEntity>
+    )
     suspend fun deletePlan(plan: StudyPlanEntity)
 
     fun observeAllTopics(): Flow<List<TopicEntity>>

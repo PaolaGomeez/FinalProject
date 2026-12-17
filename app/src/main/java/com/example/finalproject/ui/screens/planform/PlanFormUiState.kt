@@ -20,8 +20,7 @@ data class PlanFormUiState(
         }
 
     val canSave: Boolean
-        get() = !isEditing &&
-            !isSaving &&
+        get() = !isSaving &&
             !isSaved &&
             subject.isNotBlank() &&
             subjectError == null &&

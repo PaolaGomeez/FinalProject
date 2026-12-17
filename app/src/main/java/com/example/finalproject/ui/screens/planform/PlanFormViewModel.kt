@@ -15,6 +15,7 @@ import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -22,13 +23,17 @@ private const val MAX_SUBJECT_LENGTH = 40
 private const val DEFAULT_PLAN_COLOR = "#EEF1F6"
 
 class PlanFormViewModel(
-    planId: Long?,
+    private val planId: Long?,
     private val repository: StudyRepository,
     private val generateSchedule: GenerateScheduleUseCase = GenerateScheduleUseCase()
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PlanFormUiState(isEditing = planId != null))
     val uiState: StateFlow<PlanFormUiState> = _uiState.asStateFlow()
+
+    init {
+        if (planId != null) loadPlan(planId)
+    }
 
     fun onSubjectChange(subject: String) {
         _uiState.update { it.copy(subject = subject, subjectError = validateSubject(subject)) }
@@ -84,21 +89,76 @@ class PlanFormViewModel(
 
         _uiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
-            val names = state.topicsToSave
-            val schedule = generateSchedule(names.size, today, examDate)
-            repository.createPlan(
-                plan = StudyPlanEntity(
-                    subject = state.subject.trim(),
-                    examDate = examDate,
-                    colorHex = DEFAULT_PLAN_COLOR,
-                    createdAt = System.currentTimeMillis()
-                ),
-                topics = names.mapIndexed { index, name ->
-                    TopicEntity(planId = 0, name = name, scheduledDate = schedule[index])
-                }
-            )
+            val subject = state.subject.trim()
+            if (planId == null) {
+                createPlan(subject, examDate, state.topicsToSave, today)
+            } else {
+                updatePlan(planId, subject, examDate, state.topicsToSave, today)
+            }
             _uiState.update { it.copy(isSaving = false, isSaved = true) }
         }
+    }
+
+    private fun loadPlan(planId: Long) {
+        viewModelScope.launch {
+            val plan = repository.getPlan(planId) ?: return@launch
+            val topics = repository.observeTopics(planId).first()
+            onSubjectChange(plan.subject)
+            onExamDateChange(plan.examDate)
+            _uiState.update { state -> state.copy(topics = topics.map { it.name }) }
+        }
+    }
+
+    private suspend fun createPlan(
+        subject: String,
+        examDate: Long,
+        topicNames: List<String>,
+        today: Long
+    ) {
+        val topics = topicNames.map { TopicEntity(planId = 0, name = it, scheduledDate = today) }
+        repository.createPlan(
+            plan = StudyPlanEntity(
+                subject = subject,
+                examDate = examDate,
+                colorHex = DEFAULT_PLAN_COLOR,
+                createdAt = System.currentTimeMillis()
+            ),
+            topics = schedulePending(topics, today, examDate)
+        )
+    }
+
+    private suspend fun updatePlan(
+        planId: Long,
+        subject: String,
+        examDate: Long,
+        topicNames: List<String>,
+        today: Long
+    ) {
+        val plan = repository.getPlan(planId) ?: return
+        val savedTopics = repository.observeTopics(planId).first()
+        val topics = topicNames.map { name ->
+            savedTopics.find { it.name.equals(name, ignoreCase = true) }?.copy(name = name)
+                ?: TopicEntity(planId = planId, name = name, scheduledDate = today)
+        }
+        val removedTopics = savedTopics.filter { saved -> topics.none { it.id == saved.id } }
+        val scheduleChanged = examDate != plan.examDate ||
+            removedTopics.isNotEmpty() ||
+            topics.any { it.id == 0L }
+
+        repository.updatePlan(
+            plan = plan.copy(subject = subject, examDate = examDate),
+            topics = if (scheduleChanged) schedulePending(topics, today, examDate) else topics,
+            removedTopics = removedTopics
+        )
+    }
+
+    private fun schedulePending(
+        topics: List<TopicEntity>,
+        today: Long,
+        examDate: Long
+    ): List<TopicEntity> {
+        val days = generateSchedule(topics.count { !it.isDone }, today, examDate).iterator()
+        return topics.map { if (it.isDone) it else it.copy(scheduledDate = days.next()) }
     }
 
     private fun validateSubject(subject: String): String? = when {
