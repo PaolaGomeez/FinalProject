@@ -8,7 +8,6 @@ import com.example.finalproject.data.local.entity.StudyPlanEntity
 import com.example.finalproject.data.local.entity.TopicEntity
 import kotlinx.coroutines.flow.Flow
 
-// Room implementation of StudyRepository. Most functions just call the matching DAO.
 class StudyRepositoryImpl(private val db: AppDatabase) : StudyRepository {
 
     private val planDao = db.studyPlanDao()
@@ -16,15 +15,12 @@ class StudyRepositoryImpl(private val db: AppDatabase) : StudyRepository {
     private val questionDao = db.questionDao()
     private val attemptDao = db.quizAttemptDao()
 
-    // Study plans
     override fun observePlans(): Flow<List<StudyPlanEntity>> = planDao.observeAll()
 
     override fun observePlan(planId: Long): Flow<StudyPlanEntity?> = planDao.observeById(planId)
 
     override suspend fun getPlan(planId: Long): StudyPlanEntity? = planDao.getById(planId)
 
-    // Transaction: the plan and its topics are saved together, or nothing is saved.
-    // Topics arrive without a real planId (the plan doesn't exist yet), so we set it here.
     override suspend fun createPlan(plan: StudyPlanEntity, topics: List<TopicEntity>): Long =
         db.withTransaction {
             val planId = planDao.insert(plan)
@@ -36,7 +32,8 @@ class StudyRepositoryImpl(private val db: AppDatabase) : StudyRepository {
 
     override suspend fun deletePlan(plan: StudyPlanEntity) = planDao.delete(plan)
 
-    // Topics
+    override fun observeAllTopics(): Flow<List<TopicEntity>> = topicDao.observeAll()
+
     override fun observeTopics(planId: Long): Flow<List<TopicEntity>> = topicDao.observeByPlan(planId)
 
     override fun observeTopicsForDay(day: Long): Flow<List<TopicEntity>> = topicDao.observeForDay(day)
@@ -47,7 +44,9 @@ class StudyRepositoryImpl(private val db: AppDatabase) : StudyRepository {
 
     override suspend fun deleteTopic(topic: TopicEntity) = topicDao.delete(topic)
 
-    // Questions
+    override fun observeQuestionsForPlan(planId: Long): Flow<List<QuestionEntity>> =
+        questionDao.observeByPlan(planId)
+
     override fun observeQuestions(topicId: Long): Flow<List<QuestionEntity>> =
         questionDao.observeByTopic(topicId)
 
@@ -63,7 +62,6 @@ class StudyRepositoryImpl(private val db: AppDatabase) : StudyRepository {
 
     override suspend fun deleteQuestion(question: QuestionEntity) = questionDao.delete(question)
 
-    // Quiz attempts
     override suspend fun saveAttempt(attempt: QuizAttemptEntity): Long = attemptDao.insert(attempt)
 
     override suspend fun getAttempt(attemptId: Long): QuizAttemptEntity? = attemptDao.getById(attemptId)

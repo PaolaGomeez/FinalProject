@@ -12,8 +12,6 @@ import com.example.finalproject.data.local.entity.QuizAttemptEntity
 import com.example.finalproject.data.local.entity.StudyPlanEntity
 import com.example.finalproject.data.local.entity.TopicEntity
 
-// The app's SQLite database. Room generates AppDatabase_Impl (with all the SQL) from this class.
-// exportSchema writes the table structure to app/schemas/ so future migrations can be checked.
 @Database(
     entities = [
         StudyPlanEntity::class,

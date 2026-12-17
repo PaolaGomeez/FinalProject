@@ -41,7 +41,6 @@ android {
     }
 }
 
-// Folder where Room writes the database schema (exportSchema = true).
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }

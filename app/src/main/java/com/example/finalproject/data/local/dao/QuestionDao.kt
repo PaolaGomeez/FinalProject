@@ -11,15 +11,19 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface QuestionDao {
 
-    // Plan Detail: list of questions of one topic (updates after add / edit / swipe-to-delete).
+    @Query(
+        "SELECT questions.* FROM questions " +
+            "INNER JOIN topics ON questions.topicId = topics.id " +
+            "WHERE topics.planId = :planId ORDER BY questions.id ASC"
+    )
+    fun observeByPlan(planId: Long): Flow<List<QuestionEntity>>
+
     @Query("SELECT * FROM questions WHERE topicId = :topicId ORDER BY id ASC")
     fun observeByTopic(topicId: Long): Flow<List<QuestionEntity>>
 
-    // Quiz: read once when the quiz starts, so questions don't change mid-quiz.
     @Query("SELECT * FROM questions WHERE topicId = :topicId ORDER BY id ASC")
     suspend fun getByTopic(topicId: Long): List<QuestionEntity>
 
-    // Edit Question form: read once to fill the fields.
     @Query("SELECT * FROM questions WHERE id = :id")
     suspend fun getById(id: Long): QuestionEntity?
 
